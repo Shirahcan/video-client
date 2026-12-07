@@ -42,7 +42,41 @@ class VideoServiceClient implements VideoClient
             'transcription' => $options['transcription'] ?? null,
             'knocking' => $options['knocking'] ?? null,
             'pip_ui' => $options['pip_ui'] ?? null,
+            'is_test' => $options['is_test'] ?? null,
         ], fn ($v) => $v !== null)));
+    }
+
+    /** A test walk's clock for this copy's calls (withClock); null = real time. */
+    private ?int $clock = null;
+
+    public function withClock(?int $unixSeconds): static
+    {
+        $copy = clone $this;
+        $copy->clock = $unixSeconds;
+
+        return $copy;
+    }
+
+    public function testEvent(string $roomName, string $type, array $person = [], ?int $at = null, ?string $error = null): array
+    {
+        return $this->send('POST', 'api/v1/test/rooms/'.rawurlencode($roomName).'/events', array_filter([
+            'type' => $type, 'person' => $person === [] ? null : $person, 'at' => $at, 'error' => $error,
+        ], fn ($v) => $v !== null));
+    }
+
+    public function testTranscript(string $roomName, string|array $script, array $names = []): array
+    {
+        return $this->send('POST', 'api/v1/test/rooms/'.rawurlencode($roomName).'/events', array_filter([
+            'type' => 'transcript_ready',
+            'script' => is_string($script) ? $script : null,
+            'lines' => is_array($script) ? array_values($script) : null,
+            'names' => $names === [] ? null : $names,
+        ], fn ($v) => $v !== null));
+    }
+
+    public function testTick(int $to, array $callRefs): array
+    {
+        return $this->send('POST', 'api/v1/test/tick', ['to' => $to, 'call_refs' => array_values($callRefs)]);
     }
 
     public function room(string $name): VideoRoom
@@ -431,7 +465,7 @@ class VideoServiceClient implements VideoClient
         $options['headers'] = ($options['headers'] ?? []) + [
             'Authorization' => 'Bearer '.$this->trustKey,
             'Accept' => 'application/json',
-        ];
+        ] + ($this->clock !== null ? ['X-Qa-Clock' => (string) $this->clock] : []);
         $options['http_errors'] = false;
 
         try {

@@ -34,6 +34,53 @@ class FakeVideoClient implements VideoClient
 
     public function __construct(private string $product = 'portify', private string $domain = 'shirah') {}
 
+    /** @var ?int The walk clock the last withClock() carried (a test can assert it was sent). */
+    public ?int $clock = null;
+
+    /** @var list<array{room: string, type: string, person: array, at: ?int, error: ?string}> simulated test-call events */
+    public array $testEvents = [];
+
+    /** @var list<array{room: string, script: string|array, names: array, transcript_id: string}> */
+    public array $testTranscripts = [];
+
+    /** @var list<array{to: int, call_refs: list<string>}> */
+    public array $testTicks = [];
+
+    public function withClock(?int $unixSeconds): static
+    {
+        // The fake shares its state with the copy, so the same object carries the clock.
+        $this->clock = $unixSeconds;
+
+        return $this;
+    }
+
+    public function testEvent(string $roomName, string $type, array $person = [], ?int $at = null, ?string $error = null): array
+    {
+        $this->record('testEvent', compact('roomName', 'type', 'person', 'at', 'error'));
+        $this->rooms[$roomName] ?? throw new RoomNotFound('No such test room for this product.', 'room_not_found', 404);
+        $this->testEvents[] = ['room' => $roomName, 'type' => $type, 'person' => $person, 'at' => $at, 'error' => $error];
+
+        return ['type' => $type, 'duplicate' => false];
+    }
+
+    public function testTranscript(string $roomName, string|array $script, array $names = []): array
+    {
+        $this->record('testTranscript', compact('roomName', 'script', 'names'));
+        $this->rooms[$roomName] ?? throw new RoomNotFound('No such test room for this product.', 'room_not_found', 404);
+        $id = 'sim-transcript-'.substr(md5($roomName.count($this->testTranscripts)), 0, 12);
+        $this->testTranscripts[] = ['room' => $roomName, 'script' => $script, 'names' => $names, 'transcript_id' => $id];
+
+        return ['type' => 'transcript.ready-to-download', 'transcript_id' => $id];
+    }
+
+    public function testTick(int $to, array $callRefs): array
+    {
+        $this->record('testTick', compact('to', 'callRefs'));
+        $this->testTicks[] = ['to' => $to, 'call_refs' => array_values($callRefs)];
+
+        return ['rooms' => count($callRefs), 'calls' => [], 'transcription' => [], 'at' => gmdate('Y-m-d\TH:i:s\Z', $to)];
+    }
+
     /** The next call (of any kind) throws this. Queue several to fail several. */
     public function failNext(VideoServiceException $e): static
     {

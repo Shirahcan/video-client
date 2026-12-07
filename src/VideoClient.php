@@ -266,4 +266,38 @@ interface VideoClient
      * @return array{transcript_days: ?int, max_days: int, updated_by: ?string, updated_at: ?string}
      */
     public function setRetentionPolicy(?int $transcriptDays, ?string $updatedBy = null): array;
+
+    // Test walks. A room created with `is_test => true` in createRoom's options is simulated by the service (no
+    // Daily call); these act on such rooms only, and only where the service allows testing.
+
+    /**
+     * A copy of this client whose calls carry a test walk's clock (`X-Qa-Clock`). The service honours it for a
+     * request about one of your test rooms; null is real time.
+     */
+    public function withClock(?int $unixSeconds): static;
+
+    /**
+     * Simulate what happened in a test call, through the service's real webhook handling.
+     *
+     * @param  'joined'|'left'|'ended'|'transcription_started'|'transcription_failed'  $type
+     * @param  array{participant_id?: string, name?: string, is_owner?: bool}  $person  who joined or left
+     * @param  ?int  $at  unix seconds; default the walk's (or real) now
+     */
+    public function testEvent(string $roomName, string $type, array $person = [], ?int $at = null, ?string $error = null): array;
+
+    /**
+     * A test call's transcript, scripted with no AI: a library script by name (consultation, short-call, one-sided,
+     * empty, long) or your own lines `[{speaker: 'host'|'guest'|<a name>, text, at?}]`.
+     *
+     * @param  array{host?: string, guest?: string}  $names  who host and guest are, when nobody joined
+     * @return array{type: string, transcript_id: string}
+     */
+    public function testTranscript(string $roomName, string|array $script, array $names = []): array;
+
+    /**
+     * Run what the minute call sweep would have done by `$to` on the walk's clock, over these test calls only.
+     *
+     * @param  list<string>  $callRefs  your refs (each room's external_ref)
+     */
+    public function testTick(int $to, array $callRefs): array;
 }
