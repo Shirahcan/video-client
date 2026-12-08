@@ -43,6 +43,18 @@ class TestWalksTest extends TestCase
         $this->assertArrayNotHasKey('is_test', $this->body(1));
     }
 
+    public function test_a_test_room_carries_its_simulation_and_a_real_room_none(): void
+    {
+        $sim = ['visits' => [['name' => 'Maria', 'joined_at' => '2026-11-02T15:01:00+00:00', 'left_at' => null]], 'ended_by' => 'u-1'];
+        $test = \Shirahcan\VideoClient\VideoRoom::fromArray(['name' => 'r', 'is_test' => true, 'simulation' => $sim]);
+        $real = \Shirahcan\VideoClient\VideoRoom::fromArray(['name' => 'r']);
+
+        $this->assertTrue($test->isTest);
+        $this->assertSame('Maria', $test->simulation['visits'][0]['name']);
+        $this->assertFalse($real->isTest);
+        $this->assertNull($real->simulation);
+    }
+
     public function test_the_test_endpoints_are_called_as_the_service_expects(): void
     {
         $client = $this->client(4);

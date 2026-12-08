@@ -19,6 +19,16 @@ final class VideoRoom
         public readonly bool $adopted = false,
         /** Set once a host ended the call; the room admits nobody again. */
         public readonly ?string $endedAt = null,
+        /** A simulated TEST call (never true on production). */
+        public readonly bool $isTest = false,
+        /**
+         * What a TEST call went through, read from GET /rooms/{name} only: visits (name, joined_at, left_at),
+         * transcription (on, started_at, failed_at, error), transcripts (id, status, lines, duration_seconds,
+         * delivered_at), ended_at, ended_by, deleted. Null on a real room, and on every other endpoint's answer.
+         *
+         * @var array<string, mixed>|null
+         */
+        public readonly ?array $simulation = null,
     ) {}
 
     /**
@@ -49,6 +59,8 @@ final class VideoRoom
             expiresAt: $data['expires_at'] ?? null,
             adopted: (bool) ($data['adopted'] ?? false),
             endedAt: $data['ended_at'] ?? null,
+            isTest: (bool) ($data['is_test'] ?? false),
+            simulation: isset($data['simulation']) && is_array($data['simulation']) ? $data['simulation'] : null,
         );
     }
 }
