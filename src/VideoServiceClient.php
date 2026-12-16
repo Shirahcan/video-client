@@ -321,6 +321,11 @@ class VideoServiceClient implements VideoClient
         return array_map(fn (array $i) => CallJoinIssue::fromArray($i), (array) ($data['issues'] ?? []));
     }
 
+    public function callSessions(string $callRef): VideoCallSessions
+    {
+        return VideoCallSessions::fromArray($this->send('GET', 'api/v1/calls/'.rawurlencode($callRef).'/sessions'));
+    }
+
     public function joinLinks(string $callRef): array
     {
         return self::links($this->send('GET', 'api/v1/calls/'.rawurlencode($callRef).'/join-links'));

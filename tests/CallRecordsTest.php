@@ -62,6 +62,34 @@ class CallRecordsTest extends TestCase
         $this->assertSame(['category' => 'device', 'kind' => 'in-use'], json_decode((string) $this->history[0]['request']->getBody(), true));
     }
 
+    public function test_a_calls_sessions_are_read_by_the_call_and_a_person_found_by_user_id(): void
+    {
+        $sessions = $this->client($this->json(200, ['success' => true, 'data' => [
+            'call_ref' => 'm-7', 'is_test' => false, 'rooms' => 1,
+            'sessions' => [['id' => 's-1', 'started_at' => '2027-01-15T08:00:00+00:00', 'ongoing' => false, 'measured' => true]],
+            'people' => [['user_id' => 'client-9', 'name' => null, 'rejoins' => 1, 'worst_quality' => 'poor', 'visits' => []]],
+        ]]))->callSessions('m-7');
+
+        $this->assertSame('/api/v1/calls/m-7/sessions', $this->history[0]['request']->getUri()->getPath());
+        $this->assertSame('GET', $this->history[0]['request']->getMethod());
+        $this->assertSame(1, $sessions->person('client-9')['rejoins']);
+        $this->assertNull($sessions->person('nobody'));
+        $this->assertTrue($sessions->sessions[0]['measured']);
+    }
+
+    public function test_the_fake_answers_sessions_for_a_call_with_a_room_and_refuses_one_without(): void
+    {
+        $fake = new FakeVideoClient();
+        $fake->createRoom('m-1', new \DateTimeImmutable('+1 hour'), new \DateTimeImmutable('+2 hours'));
+        $this->assertSame([], $fake->callSessions('m-1')->people);
+
+        $fake->callSessionsByRef['m-1'] = ['people' => [['user_id' => 'u-1', 'rejoins' => 2]]];
+        $this->assertSame(2, $fake->callSessions('m-1')->person('u-1')['rejoins']);
+
+        $this->expectException(\Shirahcan\VideoClient\Exceptions\RoomNotFound::class);
+        $fake->callSessions('nope');
+    }
+
     public function test_a_per_person_audience_keeps_a_link_for_each_person(): void
     {
         $fake = new FakeVideoClient();

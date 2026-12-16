@@ -177,6 +177,13 @@ interface VideoClient
     public function joinIssues(string $callRef): array;
 
     /**
+     * What the call went through, person by person: visits, rejoins, and Daily's measurements of each visit. Read on
+     * demand (an admin asked); throws RoomNotFound for a call with no room, and a service error when Daily cannot
+     * list the visits (never "nobody came").
+     */
+    public function callSessions(string $callRef): VideoCallSessions;
+
+    /**
      * The call's active join links (plan C1a), one per audience.
      *
      * @return array<int, JoinLink>

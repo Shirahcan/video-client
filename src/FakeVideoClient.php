@@ -548,6 +548,28 @@ class FakeVideoClient implements VideoClient
         return array_reverse(array_values(array_filter($this->joinIssuesList, fn (CallJoinIssue $i) => $i->callRef === $callRef)));
     }
 
+    /**
+     * What callSessions() answers per call ref: set a payload in the service's shape (`people`, `sessions`, ...).
+     * A call with a room but no payload set answers no sessions; a call with no room is RoomNotFound, as the service.
+     *
+     * @var array<string, array>
+     */
+    public array $callSessionsByRef = [];
+
+    public function callSessions(string $callRef): VideoCallSessions
+    {
+        $this->record('callSessions', compact('callRef'));
+        if (isset($this->callSessionsByRef[$callRef])) {
+            return VideoCallSessions::fromArray($this->callSessionsByRef[$callRef] + ['call_ref' => $callRef]);
+        }
+        $rooms = array_filter($this->rooms, fn (VideoRoom $r) => $r->externalRef === $callRef);
+        if ($rooms === []) {
+            throw new RoomNotFound('No such room for this product.', 'room_not_found', 404);
+        }
+
+        return VideoCallSessions::fromArray(['call_ref' => $callRef, 'rooms' => count($rooms), 'is_test' => (bool) array_filter($rooms, fn (VideoRoom $r) => $r->isTest)]);
+    }
+
     /** Every join link ever made, by id (active or not). @var array<string, JoinLink> */
     public array $joinLinksById = [];
 
