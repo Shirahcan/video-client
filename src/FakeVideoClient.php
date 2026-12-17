@@ -73,6 +73,29 @@ class FakeVideoClient implements VideoClient
         return ['type' => 'transcript.ready-to-download', 'transcript_id' => $id];
     }
 
+    /** The activity log of each test room, as the service keeps it. @var array<string, list<array<string, mixed>>> */
+    public array $testActivityLog = [];
+
+    public function testActivity(string $roomName, string $kind, string $from, ?string $fromName = null, ?string $to = null, array $data = []): array
+    {
+        $this->record('testActivity', compact('roomName', 'kind', 'from', 'fromName', 'to', 'data'));
+        $this->rooms[$roomName] ?? throw new RoomNotFound('No such test room for this product.', 'room_not_found', 404);
+        $entry = ['seq' => count($this->testActivityLog[$roomName] ?? []) + 1, 'at' => gmdate('Y-m-d\TH:i:s\Z'), 'kind' => $kind,
+            'from' => $from, 'from_name' => $fromName, 'to' => $to, 'data' => $data];
+        $this->testActivityLog[$roomName][] = $entry;
+
+        return $entry;
+    }
+
+    public function testActivityFeed(string $roomName, int $after = 0): array
+    {
+        $this->record('testActivityFeed', compact('roomName', 'after'));
+        $this->rooms[$roomName] ?? throw new RoomNotFound('No such test room for this product.', 'room_not_found', 404);
+        $log = $this->testActivityLog[$roomName] ?? [];
+
+        return ['entries' => array_values(array_filter($log, fn ($e) => $e['seq'] > $after)), 'latest' => count($log)];
+    }
+
     public function testTick(int $to, array $callRefs): array
     {
         $this->record('testTick', compact('to', 'callRefs'));

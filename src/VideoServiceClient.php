@@ -74,6 +74,18 @@ class VideoServiceClient implements VideoClient
         ], fn ($v) => $v !== null));
     }
 
+    public function testActivity(string $roomName, string $kind, string $from, ?string $fromName = null, ?string $to = null, array $data = []): array
+    {
+        return $this->send('POST', 'api/v1/test/rooms/'.rawurlencode($roomName).'/activity', array_filter([
+            'kind' => $kind, 'from' => $from, 'from_name' => $fromName, 'to' => $to, 'data' => $data === [] ? null : $data,
+        ], fn ($v) => $v !== null));
+    }
+
+    public function testActivityFeed(string $roomName, int $after = 0): array
+    {
+        return $this->send('GET', 'api/v1/test/rooms/'.rawurlencode($roomName).'/activity', ['after' => $after]);
+    }
+
     public function testTick(int $to, array $callRefs): array
     {
         return $this->send('POST', 'api/v1/test/tick', ['to' => $to, 'call_refs' => array_values($callRefs)]);

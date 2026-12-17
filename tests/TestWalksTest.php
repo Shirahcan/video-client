@@ -71,6 +71,30 @@ class TestWalksTest extends TestCase
         $this->assertSame(['to' => 1_800_000_000, 'call_refs' => ['m-1']], $this->body(3));
     }
 
+    public function test_a_test_calls_activity_is_sent_and_read_as_the_service_expects(): void
+    {
+        $client = $this->client(2);
+        $client->testActivity('portify-test-m-1', 'chat', 'client-1', 'Maria', null, ['text' => 'Hello!']);
+        $client->testActivityFeed('portify-test-m-1', 3);
+
+        $this->assertSame('/api/v1/test/rooms/portify-test-m-1/activity', $this->history[0]['request']->getUri()->getPath());
+        $this->assertSame(['kind' => 'chat', 'from' => 'client-1', 'from_name' => 'Maria', 'data' => ['text' => 'Hello!']], $this->body(0));
+        $this->assertSame('GET', $this->history[1]['request']->getMethod());
+        $this->assertSame('after=3', $this->history[1]['request']->getUri()->getQuery());
+    }
+
+    public function test_the_fake_keeps_each_test_rooms_activity_in_order(): void
+    {
+        $fake = new FakeVideoClient;
+        $room = $fake->createRoom('m-1', new \DateTimeImmutable('2026-11-05T15:00Z'), new \DateTimeImmutable('2026-11-05T15:30Z'), ['is_test' => true]);
+        $fake->testActivity($room->name, 'hand_up', 'client-1');
+        $fake->testActivity($room->name, 'reaction', 'client-1', null, null, ['emoji' => '👍']);
+
+        $feed = $fake->testActivityFeed($room->name, 1);
+        $this->assertSame(2, $feed['latest']);
+        $this->assertSame(['reaction'], array_column($feed['entries'], 'kind'));
+    }
+
     public function test_the_fake_records_simulated_events_for_its_own_rooms_only(): void
     {
         $fake = new FakeVideoClient;

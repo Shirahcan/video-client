@@ -302,6 +302,23 @@ interface VideoClient
     public function testTranscript(string $roomName, string|array $script, array $names = []): array;
 
     /**
+     * Something a person did inside a TEST call (owner 2026-12-17): `chat` (data.text), `reaction` (data.emoji),
+     * `hand_up`, `hand_down`, `mute`, `unmute`, `doc_ask` / `doc_received` (data.id, data.title). Kept in the room's
+     * activity log so every browser on the call, and a walk acting as someone, sees it. A real room answers 404.
+     *
+     * @param  array{text?: string, emoji?: string, id?: string, title?: string}  $data
+     * @return array{seq: int, at: string, kind: string, from: string, from_name: ?string, to: ?string, data: array<string, string>}
+     */
+    public function testActivity(string $roomName, string $kind, string $from, ?string $fromName = null, ?string $to = null, array $data = []): array;
+
+    /**
+     * What happened in a TEST call after `$after` (at most 200 entries), and the latest sequence number.
+     *
+     * @return array{entries: list<array<string, mixed>>, latest: int}
+     */
+    public function testActivityFeed(string $roomName, int $after = 0): array;
+
+    /**
      * Run what the minute call sweep would have done by `$to` on the walk's clock, over these test calls only.
      *
      * @param  list<string>  $callRefs  your refs (each room's external_ref)
